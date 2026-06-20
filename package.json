@@ -1,0 +1,13 @@
+{
+  "name": "space-battle-server",
+  "version": "1.0.0",
+  "description": "Servidor backend para Space Battle — conecta TikTok LIVE con el juego",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "0.9.23",
+    "ws": "^8.17.1"
+  }
+}

@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>🚀 SPACE BATTLE — TikTok Wars</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --red:#FF3860;--red-d:#8B0022;--red-g:rgba(255,56,96,.5);
+  --blue:#00D4FF;--blue-d:#003A8C;--blue-g:rgba(0,212,255,.5);
+  --bg:#04040F;--panel:rgba(8,8,24,.85);
+  --gold:#FFD700;--purple:#BF5FFF;--green:#00FF88;
+  --text:#E8EEFF;--muted:rgba(232,238,255,.4);
+  --star1:#ffffff;--star2:#aaccff;
+}
+
+html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
+  font-family:'Share Tech Mono',monospace;overflow:hidden}
+
+#root{display:grid;width:100vw;height:100vh;
+  grid-template-rows:56px 1fr 100px;
+  grid-template-columns:220px 1fr 220px;
+  grid-template-areas:"hdr hdr hdr""lp  cv  rp""fd  fd  fd"}
+
+header{grid-area:hdr;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;background:rgba(4,4,20,.95);
+  border-bottom:1px solid rgba(255,255,255,.08);z-index:50}
+.hdr-brand{font-family:'Orbitron',sans-serif;font-size:.95rem;
+  letter-spacing:3px;color:var(--gold);text-shadow:0 0 14px rgba(255,215,0,.5)}
+.hdr-scores{display:flex;align-items:center;gap:14px;font-family:'Orbitron',sans-serif}
+.hdr-score-r{font-size:1.6rem;color:var(--red);text-shadow:0 0 10px var(--red-g)}
+.hdr-score-b{font-size:1.6rem;color:var(--blue);text-shadow:0 0 10px var(--blue-g)}
+.hdr-sep{font-size:1.2rem;color:var(--muted)}
+.hdr-round{font-size:.7rem;color:var(--muted);letter-spacing:2px;text-align:center}
+.hdr-round strong{color:var(--gold);font-size:.85rem}
+.hdr-timer{font-family:'Orbitron',sans-serif;font-size:1.5rem;
+  min-width:64px;text-align:right;transition:color .3s}
+
+.side{padding:10px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#lp{grid-area:lp;border-right:1px solid rgba(255,56,96,.15);background:var(--panel)}
+#rp{grid-area:rp;border-left:1px solid rgba(0,212,255,.15);background:var(--panel)}
+
+.side-title{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:3px;
+  padding-bottom:6px;border-bottom:1px solid}
+#lp .side-title{color:var(--red);border-color:rgba(255,56,96,.3)}
+#rp .side-title{color:var(--blue);border-color:rgba(0,212,255,.3)}
+
+.base-hp-row{display:flex;justify-content:space-between;align-items:center;font-size:.65rem}
+.base-hp-lbl{color:var(--muted)}
+.base-hp-val{font-size:.9rem}
+#lp .base-hp-val{color:var(--red)}
+#rp .base-hp-val{color:var(--blue)}
+.base-track{height:8px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.base-fill{height:100%;border-radius:4px;transition:width .35s ease}
+#lp .base-fill{background:linear-gradient(90deg,var(--red-d),var(--red))}
+#rp .base-fill{background:linear-gradient(90deg,var(--blue-d),var(--blue))}
+
+.stat-mini{display:flex;justify-content:space-between;font-size:.62rem;color:var(--muted)}
+.stat-mini span:last-child{color:var(--text)}
+
+.fleet-title{font-size:.58rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.fleet-list{display:flex;flex-direction:column;gap:3px;overflow-y:auto;flex:1;
+  scrollbar-width:none}
+.fleet-list::-webkit-scrollbar{display:none}
+
+.fleet-item{display:flex;align-items:center;gap:5px;font-size:.62rem;padding:3px 5px;
+  border-radius:4px;border:1px solid transparent;position:relative;
+  transition:border-color .2s}
+.fleet-item.tier1{border-color:rgba(255,255,255,.08)}
+.fleet-item.tier2{border-color:rgba(255,215,0,.2);background:rgba(255,215,0,.04)}
+.fleet-item.tier3{border-color:rgba(191,95,255,.3);background:rgba(191,95,255,.06)}
+.fleet-item.dead{opacity:.35;text-decoration:line-through}
+.fleet-item.shield-active{border-color:var(--green)!important;background:rgba(0,255,136,.06)}
+
+.ship-icon{font-size:1rem;flex-shrink:0}
+.fleet-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fleet-hp-bar{width:36px;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.fleet-hp-fill{height:100%;border-radius:2px;transition:width .3s}
+#lp .fleet-hp-fill{background:var(--red)}
+#rp .fleet-hp-fill{background:var(--blue)}
+.powerup-badge{font-size:.55rem;padding:1px 4px;border-radius:3px;
+  background:rgba(191,95,255,.25);color:var(--purple);flex-shrink:0}
+
+#cv{grid-area:cv;position:relative;overflow:hidden;background:transparent}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#bgCanvas{z-index:1}
+#gameCanvas{z-index:2}
+#uiCanvas{z-index:3}
+
+#round-overlay{position:absolute;inset:0;z-index:20;display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(4,4,15,.82);backdrop-filter:blur(6px)}
+#round-overlay.show{display:flex}
+.rov-winner{font-family:'Orbitron',sans-serif;font-size:3.5rem;font-weight:900;
+  letter-spacing:4px;animation:bigPop .5s cubic-bezier(.34,1.56,.64,1)}
+.rov-winner.red{color:var(--red);text-shadow:0 0 60px var(--red-g)}
+.rov-winner.blue{color:var(--blue);text-shadow:0 0 60px var(--blue-g)}
+.rov-sub{color:var(--muted);font-size:.85rem;margin-top:10px;letter-spacing:2px}
+.rov-upgrade{margin-top:14px;font-size:1.1rem;color:var(--gold);
+  animation:pulse 1.2s ease infinite}
+.rov-btn{margin-top:24px;padding:11px 30px;border:1px solid var(--gold);
+  background:rgba(255,215,0,.12);color:var(--gold);
+  font-family:'Orbitron',sans-serif;font-size:1rem;letter-spacing:2px;
+  cursor:pointer;border-radius:4px;transition:background .2s}
+.rov-btn:hover{background:rgba(255,215,0,.25)}
+
+#gameover-overlay{position:absolute;inset:0;z-index:25;display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.9);backdrop-filter:blur(8px)}
+#gameover-overlay.show{display:flex}
+.go-title{font-family:'Orbitron',sans-serif;font-size:2.5rem;
+  color:var(--gold);text-shadow:0 0 40px rgba(255,215,0,.6);
+  animation:bigPop .6s cubic-bezier(.34,1.56,.64,1)}
+.go-score{font-family:'Orbitron',sans-serif;font-size:4rem;margin-top:12px}
+.go-score .r{color:var(--red)}.go-score .b{color:var(--blue)}
+.go-btn{margin-top:28px;padding:12px 36px;border:1px solid var(--gold);
+  background:rgba(255,215,0,.15);color:var(--gold);
+  font-family:'Orbitron',sans-serif;font-size:1rem;letter-spacing:2px;
+  cursor:pointer;border-radius:4px}
+
+@keyframes bigPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+#fd{grid-area:fd;background:rgba(4,4,20,.92);border-top:1px solid rgba(255,255,255,.06);
+  display:flex;flex-direction:column;padding:6px 12px;overflow:hidden}
+.fd-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.fd-label{font-size:.58rem;color:var(--muted);letter-spacing:2px}
+.demo-row{display:flex;gap:5px;flex-wrap:wrap}
+.dbtn{padding:2px 9px;border-radius:4px;border:1px solid;font-size:.62rem;
+  cursor:pointer;font-family:'Share Tech Mono',monospace;transition:background .15s}
+.dbtn.r{border-color:var(--red);color:var(--red);background:rgba(255,56,96,.08)}
+.dbtn.r:hover{background:rgba(255,56,96,.22)}
+.dbtn.b{border-color:var(--blue);color:var(--blue);background:rgba(0,212,255,.08)}
+.dbtn.b:hover{background:rgba(0,212,255,.22)}
+.dbtn.g{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.08)}
+.dbtn.g:hover{background:rgba(255,215,0,.22)}
+.dbtn.p{border-color:var(--purple);color:var(--purple);background:rgba(191,95,255,.08)}
+.dbtn.p:hover{background:rgba(191,95,255,.22)}
+
+#feed-msgs{display:flex;flex-direction:column-reverse;gap:2px;overflow:hidden;flex:1}
+.fmsg{display:flex;align-items:center;gap:6px;font-size:.65rem;
+  animation:fIn .2s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes fIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.fbadge{font-size:.55rem;padding:1px 5px;border-radius:3px;flex-shrink:0}
+.fbadge.r{background:rgba(255,56,96,.2);color:var(--red)}
+.fbadge.b{background:rgba(0,212,255,.2);color:var(--blue)}
+.fbadge.g{background:rgba(255,215,0,.15);color:var(--gold)}
+.fbadge.p{background:rgba(191,95,255,.2);color:var(--purple)}
+.fbadge.s{background:rgba(255,255,255,.07);color:var(--muted)}
+.fname{font-weight:bold}
+.fmsg.r .fname{color:var(--red)}.fmsg.b .fname{color:var(--blue)}
+.fmsg.g .fname{color:var(--gold)}.fmsg.p .fname{color:var(--purple)}
+</style>
+</head>
+<body>
+<div id="root">
+
+<header>
+  <div class="hdr-brand">⚔ SPACE BATTLE</div>
+  <div style="text-align:center">
+    <div class="hdr-round">RONDA <strong id="h-round">1</strong> / 3</div>
+    <div class="hdr-scores">
+      <span class="hdr-score-r" id="h-sr">0</span>
+      <span class="hdr-sep">—</span>
+      <span class="hdr-score-b" id="h-sb">0</span>
+    </div>
+  </div>
+  <div class="hdr-timer" id="h-timer">15:00</div>
+</header>
+
+<aside class="side" id="lp">
+  <div class="side-title">🔴 FLOTA ROJA</div>
+  <div class="base-hp-row"><span class="base-hp-lbl">🏰 BASE HP</span><span class="base-hp-val" id="base-hp-r">3000</span></div>
+  <div class="base-track"><div class="base-fill" id="base-bar-r" style="width:100%"></div></div>
+  <div class="stat-mini"><span>Naves activas</span><span id="alive-r">0</span></div>
+  <div class="stat-mini"><span>Naves destruidas</span><span id="dead-r">0</span></div>
+  <div class="fleet-title">▸ NAVES</div>
+  <div class="fleet-list" id="fleet-r"></div>
+</aside>
+
+<div id="cv">
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="gameCanvas"></canvas>
+  <canvas id="uiCanvas"></canvas>
+
+  <div id="round-overlay">
+    <div class="rov-winner" id="rov-winner">🏆 ROJO GANA</div>
+    <div class="rov-sub" id="rov-sub">Ronda 1 completada</div>
+    <div class="rov-upgrade" id="rov-upgrade">⬆ Flota roja mejora sus naves</div>
+    <button class="rov-btn" onclick="nextRound()">▶ SIGUIENTE RONDA</button>
+  </div>
+
+  <div id="gameover-overlay">
+    <div class="go-title">🌌 FIN DE LA GUERRA</div>
+    <div class="go-score"><span class="r" id="go-sr">0</span> — <span class="b" id="go-sb">0</span></div>
+    <div style="color:var(--muted);font-size:.8rem;margin-top:8px" id="go-winner-txt"></div>
+    <button class="go-btn" onclick="fullReset()">↺ NUEVA GUERRA</button>
+  </div>
+</div>
+
+<aside class="side" id="rp">
+  <div class="side-title">🔵 FLOTA AZUL</div>
+  <div class="base-hp-row"><span class="base-hp-lbl">🏰 BASE HP</span><span class="base-hp-val" id="base-hp-b">3000</span></div>
+  <div class="base-track"><div class="base-fill" id="base-bar-b" style="width:100%"></div></div>
+  <div class="stat-mini"><span>Naves activas</span><span id="alive-b">0</span></div>
+  <div class="stat-mini"><span>Naves destruidas</span><span id="dead-b">0</span></div>
+  <div class="fleet-title">▸ NAVES</div>
+  <div class="fleet-list" id="fleet-b"></div>
+</aside>
+
+<div id="fd">
+  <div class="fd-hdr">
+    <span class="fd-label">💬 TRANSMISIÓN EN VIVO</span>
+    <div class="demo-row">
+      <span style="font-size:.58rem;color:var(--muted);align-self:center">DEMO:</span>
+      <button class="dbtn r" onclick="sim('comment','rojo')">💬 "rojo"</button>
+      <button class="dbtn b" onclick="sim('comment','azul')">💬 "azul"</button>
+      <button class="dbtn g" onclick="sim('like','r')">❤️ Like →Rojo</button>
+      <button class="dbtn g" onclick="sim('like','b')">❤️ Like →Azul</button>
+      <button class="dbtn p" onclick="sim('gift','r')">🎁 Regalo →Rojo</button>
+      <button class="dbtn p" onclick="sim('gift','b')">🎁 Regalo →Azul</button>
+    </div>
+  </div>
+  <div id="feed-msgs"></div>
+</div>
+</div>
+
+<script>
+const BASE_HP_MAX   = 3000;
+const SHIP_HP_MAX   = 100;
+const LASER_DMG     = 1;
+const BASE_DMG      = 1;
+const ROUND_SECS    = 900; // 15 minutos
+const TOTAL_ROUNDS  = 3;
+
+const SHIP_TIERS = {
+  1: { emoji:'🚀', label:'Mk-I',   color:'#aaaacc' },
+  2: { emoji:'🛸', label:'Mk-II',  color:'#FFD700' },
+  3: { emoji:'⚡', label:'Mk-III', color:'#BF5FFF' },
+};
+
+const GIFT_TIERS = [
+  { cost:1,   id:'bomb_basic', icon:'💣', label:'BOMBA',        color:'#FF8C00', desc:'2 daño al rival' },
+  { cost:5,   id:'bomb_dark',  icon:'⚫', label:'BOMBA OSCURA', color:'#BF5FFF', desc:'10 daño al rival' },
+  { cost:20,  id:'armor',      icon:'🛡', label:'ARMADURA',     color:'#00FFD0', desc:'Disparo doble 10s' },
+  { cost:100, id:'skull',      icon:'💀', label:'CALAVERA',     color:'#FF0055', desc:'Destruye nave enemiga' },
+];
+
+const bgC   = document.getElementById('bgCanvas');
+const gameC = document.getElementById('gameCanvas');
+const uiC   = document.getElementById('uiCanvas');
+const bgX   = bgC.getContext('2d');
+const gX    = gameC.getContext('2d');
+const uX    = uiC.getContext('2d');
+
+let W = 0, H = 0;
+function resizeCanvases(){
+  const cvDiv = document.getElementById('cv');
+  W = cvDiv.clientWidth; H = cvDiv.clientHeight;
+  [bgC,gameC,uiC].forEach(c=>{ c.width=W; c.height=H; });
+  drawStars();
+}
+window.addEventListener('resize', resizeCanvases);
+
+let stars = [];
+function initStars(){
+  stars = [];
+  for(let i=0;i<180;i++) stars.push({
+    x:Math.random()*W, y:Math.random()*H,
+    r:Math.random()*1.4+.3,
+    a:Math.random()*.7+.2,
+    twinkle:Math.random()*Math.PI*2,
+    speed:Math.random()*.4+.1
+  });
+}
+function drawStars(){
+  bgX.clearRect(0,0,W,H);
+  bgX.fillStyle='#04040F';
+  bgX.fillRect(0,0,W,H);
+  const t = Date.now()/1000;
+  for(const s of stars){
+    const a = s.a*(0.6+0.4*Math.sin(t*s.speed+s.twinkle));
+    bgX.globalAlpha = a;
+    bgX.fillStyle = '#aaccff';
+    bgX.beginPath();
+    bgX.arc(s.x,s.y,s.r,0,Math.PI*2);
+    bgX.fill();
+  }
+  bgX.globalAlpha = 1;
+}
+
+function drawNebula(){
+  bgX.save();
+  const gr = bgX.createRadialGradient(W*.25,H*.5,10,W*.25,H*.5,W*.4);
+  gr.addColorStop(0,'rgba(80,0,40,.13)');
+  gr.addColorStop(1,'transparent');
+  bgX.fillStyle=gr; bgX.fillRect(0,0,W,H);
+  const gb = bgX.createRadialGradient(W*.75,H*.5,10,W*.75,H*.5,W*.4);
+  gb.addColorStop(0,'rgba(0,40,80,.13)');
+  gb.addColorStop(1,'transparent');
+  bgX.fillStyle=gb; bgX.fillRect(0,0,W,H);
+  bgX.restore();
+}
+
+let state = {};
+function initState(){
+  state = {
+    round: 1,
+    scores: { r:0, b:0 },
+    tiers:  { r:1, b:1 },
+    bases:  { r: BASE_HP_MAX, b: BASE_HP_MAX },
+    ships:  { r:{}, b:{} },
+    lasers: [],
+    particles: [],
+    explosions: [],
+    secondsLeft: ROUND_SECS,
+    active: true,
+    timerInterval: null,
+  };
+}
+
+function mkShip(username, team, tier){
+  const margin = 28;
+  const midX = W / 2;
+  const x = team==='r'
+    ? margin + 20 + Math.random() * (midX - margin - 40)
+    : midX + 20  + Math.random() * (W - midX - margin - 20);
+  const y = margin + Math.random() * (H - margin * 2);
+  return {
+    username, team, tier,
+    hp: SHIP_HP_MAX, maxHp: SHIP_HP_MAX,
+    x, y,
+    vx: (Math.random()-.5)*0.45,
+    vy: (Math.random()-.5)*0.45,
+    alive: true,
+    powerup: null, powerupTimer: 0,
+    shootCooldown: 0, shieldTimer: 0,
+    animAngle: Math.random()*Math.PI*2,
+  };
+}
+
+// ── TIMER ──
+function startTimer(){
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(()=>{
+    if(!state.active) return;
+    state.secondsLeft = Math.max(0, state.secondsLeft-1);
+    updateTimerUI();
+
+    // Avisos en los últimos 5 minutos
+    if(state.secondsLeft === 300) feedLog('s','SISTEMA','⚠ ¡5 MINUTOS RESTANTES!');
+    if(state.secondsLeft === 60)  feedLog('s','SISTEMA','🔥 ¡ÚLTIMO MINUTO! ¡Todo o nada!');
+    if(state.secondsLeft === 30)  feedLog('s','SISTEMA','⚡ ¡30 SEGUNDOS!');
+    if(state.secondsLeft === 10)  feedLog('s','SISTEMA','💀 10... 9... 8...');
+
+    if(state.secondsLeft<=0) endRound('time');
+  },1000);
+}
+
+function updateTimerUI(){
+  const m = Math.floor(state.secondsLeft/60);
+  const s = state.secondsLeft % 60;
+  const el = document.getElementById('h-timer');
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  // Cambia a rojo en el último minuto
+  if(state.secondsLeft <= 60)       el.style.color = '#FF3860';
+  else if(state.secondsLeft <= 300)  el.style.color = '#FFD700';
+  else                               el.style.color = 'var(--text)';
+}
+
+const MAX_SHIPS_PER_TEAM = 30;
+
+function handleComment(username, text){
+  if(!state.active) return;
+  const lo = text.toLowerCase().trim();
+  const isRed  = lo.includes('rojo') && !lo.includes('azul');
+  const isBlue = lo.includes('azul') && !lo.includes('rojo');
+  if(!isRed && !isBlue) return;
+  const team = isRed ? 'r' : 'b';
+  if(state.ships['r'][username] || state.ships['b'][username]) return;
+  const totalCount = Object.keys(state.ships[team]).length;
+  if(totalCount >= MAX_SHIPS_PER_TEAM){
+    feedLog(team, username, `⚠ Flota llena (máx ${MAX_SHIPS_PER_TEAM})`);
+    return;
+  }
+  const tier = state.tiers[team];
+  state.ships[team][username] = mkShip(username, team, tier);
+  feedLog(team, username, `🚀 se unió al Equipo ${team==='r'?'Rojo':'Azul'} — Nave ${SHIP_TIERS[tier].label}`);
+  updateFleetUI(team);
+}
+
+function handleLike(username, count=1){
+  if(!state.active) return;
+  const ship = state.ships['r'][username] || state.ships['b'][username];
+  if(!ship || !ship.alive) return;
+  fireLaser(ship, count);
+  feedLog('g', username, `❤️ ×${count} → ¡Disparo!`);
+}
+
+function findTeam(username){
+  if(state.ships['r'][username]) return 'r';
+  if(state.ships['b'][username]) return 'b';
+  return null;
+}
+
+function handleGift(username, giftCost=1){
+  const team = findTeam(username);
+  if(!team){
+    feedLog('p', username, `🎁 Comenta "rojo" o "azul" para unirte primero`);
+    return;
+  }
+  const ship = state.ships[team][username];
+  if(ship && !ship.alive){
+    ship.alive = true;
+    ship.hp = SHIP_HP_MAX;
+    const midX = W/2, margin = 28;
+    ship.x = team==='r'
+      ? margin+20+Math.random()*(midX-margin-40)
+      : midX+20+Math.random()*(W-midX-margin-20);
+    ship.y = margin + Math.random()*(H-margin*2);
+    feedLog('p', username, `🎁 ¡Nave revivida!`);
+    updateFleetUI(team);
+  }
+  if(giftCost >= 100) applyGift(ship, team, username, 'skull');
+  else if(giftCost >= 20) applyGift(ship, team, username, 'armor');
+  else if(giftCost >= 5)  applyGift(ship, team, username, 'bomb_dark');
+  else                    applyGift(ship, team, username, 'bomb_basic');
+}
+
+function applyGift(ship, team, username, giftId){
+  if(!ship || !ship.alive) return;
+  const gt = GIFT_TIERS.find(g=>g.id===giftId);
+  const enemy = team==='r'?'b':'r';
+
+  if(giftId === 'bomb_basic'){
+    fireGiftBomb(ship, enemy, 2, '#FF8C00', '💣');
+    feedLog('p', username, `💣 BOMBA → 2 daño al rival`);
+  } else if(giftId === 'bomb_dark'){
+    fireGiftBomb(ship, enemy, 10, '#BF5FFF', '⚫');
+    feedLog('p', username, `⚫ BOMBA OSCURA → 10 daño al rival`);
+  } else if(giftId === 'armor'){
+    ship.powerup = 'armor';
+    ship.powerupTimer = 10000;
+    ship.armorTimer = 10000;
+    spawnPowerupText(ship.x, ship.y, '🛡 ARMADURA', '#00FFD0');
+    feedLog('p', username, `🛡 ARMADURA activada — disparo doble 10s`);
+    updateFleetUI(team);
+  } else if(giftId === 'skull'){
+    const targets = Object.values(state.ships[enemy]).filter(s=>s.alive);
+    if(targets.length > 0){
+      const victim = targets[Math.floor(Math.random()*targets.length)];
+      victim.hp = 0; victim.alive = false;
+      spawnExplosion(victim.x, victim.y, '#FF0055', true);
+      spawnExplosion(victim.x, victim.y, '#FF0055', true);
+      spawnPowerupText(victim.x, victim.y-20, '💀 DESTRUIDA', '#FF0055');
+      feedLog('p', username, `💀 CALAVERA → ${victim.username} destruido`);
+      updateFleetUI(enemy);
+    } else {
+      state.bases[enemy] = Math.max(0, state.bases[enemy] - 100);
+      spawnExplosion(enemy==='r'?50:W-50, H/2, '#FF0055', true);
+      feedLog('p', username, `💀 CALAVERA → ¡100 daño a la base enemiga!`);
+      updateBaseUI();
+    }
+  }
+  spawnPowerupText(ship.x, ship.y, gt.icon+' '+gt.label, gt.color);
+}
+
+function fireGiftBomb(shooter, enemy, damage, color, icon){
+  const targets = Object.values(state.ships[enemy]).filter(s=>s.alive);
+  if(targets.length > 0){
+    const victim = targets[Math.floor(Math.random()*targets.length)];
+    const dx=victim.x-shooter.x, dy=victim.y-shooter.y;
+    const dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const spd=5;
+    state.lasers.push({
+      x:shooter.x, y:shooter.y,
+      vx:(dx/dist)*spd, vy:(dy/dist)*spd,
+      team:shooter.team,
+      targetShip:victim, targetBase:false,
+      dmg:damage, baseDmg:0,
+      active:true,
+      color, isBomb:true, bombIcon:icon, bombSize:8,
+    });
+  } else {
+    state.bases[enemy] = Math.max(0, state.bases[enemy] - damage);
+    const bx = enemy==='r'?50:W-50;
+    spawnExplosion(bx, H/2, color, false);
+    updateBaseUI();
+  }
+}
+
+function fireLaser(shooter, count=1){
+  const enemy = shooter.team==='r'?'b':'r';
+  const targets = Object.values(state.ships[enemy]).filter(s=>s.alive);
+  const base_target = targets.length===0;
+  let target = null;
+  if(!base_target && targets.length>0){
+    target = targets[Math.floor(Math.random()*targets.length)];
+  }
+  const isArmor = shooter.powerup==='armor';
+  const laserCount = isArmor ? 2 : 1;
+
+  for(let i=0;i<laserCount;i++){
+    const offY = (i - Math.floor(laserCount/2))*8;
+    const laser = {
+      x: shooter.x, y: shooter.y + offY,
+      team: shooter.team,
+      targetShip: target, targetBase: base_target,
+      speed: 7, dmg: LASER_DMG, baseDmg: BASE_DMG,
+      active: true,
+      color: shooter.team==='r'?'#FF3860':'#00D4FF',
+    };
+    if(target){
+      const dx=target.x-shooter.x, dy=target.y-shooter.y;
+      const dist=Math.sqrt(dx*dx+dy*dy)||1;
+      laser.vx=(dx/dist)*laser.speed;
+      laser.vy=(dy/dist)*laser.speed;
+    } else {
+      const bx = enemy==='r'?60:W-60;
+      const by = H/2;
+      const dx=bx-shooter.x, dy=by-shooter.y;
+      const dist=Math.sqrt(dx*dx+dy*dy)||1;
+      laser.vx=(dx/dist)*laser.speed;
+      laser.vy=(dy/dist)*laser.speed;
+    }
+    state.lasers.push(laser);
+  }
+}
+
+function endRound(reason){
+  if(!state.active) return;
+  state.active=false;
+  clearInterval(state.timerInterval);
+
+  let winner;
+  if(reason==='base_r') winner='b';
+  else if(reason==='base_b') winner='r';
+  else {
+    winner = state.bases.r >= state.bases.b ? 'r' : 'b';
+    if(state.bases.r===state.bases.b){
+      const ar=Object.values(state.ships.r).filter(s=>s.alive).length;
+      const ab=Object.values(state.ships.b).filter(s=>s.alive).length;
+      winner = ar>=ab?'r':'b';
+    }
+  }
+
+  state.scores[winner]++;
+  if(state.tiers[winner]<3) state.tiers[winner]++;
+
+  document.getElementById('h-sr').textContent = state.scores.r;
+  document.getElementById('h-sb').textContent = state.scores.b;
+
+  const ov=document.getElementById('round-overlay');
+  const wEl=document.getElementById('rov-winner');
+  const subEl=document.getElementById('rov-sub');
+  const upEl=document.getElementById('rov-upgrade');
+
+  const wName = winner==='r'?'ROJO':'AZUL';
+  const wCls  = winner==='r'?'red':'blue';
+  wEl.textContent = `🏆 ${wName} GANA`;
+  wEl.className   = `rov-winner ${wCls}`;
+  subEl.textContent = `Ronda ${state.round} completada — ${state.scores.r}:${state.scores.b}`;
+  const newTier = state.tiers[winner];
+  upEl.textContent = `⬆ Flota ${wName} mejora sus naves → ${SHIP_TIERS[newTier].emoji} ${SHIP_TIERS[newTier].label}`;
+  upEl.style.display = state.round<TOTAL_ROUNDS?'block':'none';
+
+  ov.classList.add('show');
+  spawnWinConfetti(winner);
+  feedLog('g', 'SISTEMA', `🏆 Ronda ${state.round}: ¡${wName} gana! Marcador ${state.scores.r}—${state.scores.b}`);
+
+  if(state.round>=TOTAL_ROUNDS){
+    setTimeout(()=>{ ov.classList.remove('show'); showGameOver(); },3500);
+  }
+}
+
+function nextRound(){
+  if(state.round>=TOTAL_ROUNDS){ showGameOver(); return; }
+  document.getElementById('round-overlay').classList.remove('show');
+  state.round++;
+  state.bases = {r:BASE_HP_MAX, b:BASE_HP_MAX};
+  state.lasers = [];
+  state.particles = [];
+  state.explosions = [];
+  state.secondsLeft = ROUND_SECS;
+  state.active = true;
+  for(const team of ['r','b']){
+    const midX=W/2, margin=28;
+    for(const [u,ship] of Object.entries(state.ships[team])){
+      ship.tier = state.tiers[team];
+      ship.hp = SHIP_HP_MAX;
+      ship.alive = true;
+      ship.powerup = null;
+      ship.powerupTimer = 0;
+      ship.shieldTimer = 0;
+      ship.x = team==='r'
+        ? margin+20+Math.random()*(midX-margin-40)
+        : midX+20+Math.random()*(W-midX-margin-20);
+      ship.y = margin + Math.random()*(H-margin*2);
+    }
+  }
+  document.getElementById('h-round').textContent = state.round;
+  updateBaseUI();
+  updateFleetUI('r');
+  updateFleetUI('b');
+  startTimer();
+  feedLog('s','SISTEMA',`▶ ¡Ronda ${state.round} iniciada! 15 minutos de batalla`);
+}
+
+function showGameOver(){
+  const winner = state.scores.r>state.scores.b?'r':(state.scores.b>state.scores.r?'b':'empate');
+  document.getElementById('go-sr').textContent=state.scores.r;
+  document.getElementById('go-sb').textContent=state.scores.b;
+  const msg = winner==='empate'?'¡EMPATE GALÁCTICO!':`¡${winner==='r'?'ROJO':'AZUL'} CONQUISTA LA GALAXIA!`;
+  document.getElementById('go-winner-txt').textContent=msg;
+  document.getElementById('gameover-overlay').classList.add('show');
+}
+
+function fullReset(){
+  document.getElementById('gameover-overlay').classList.remove('show');
+  initState();
+  document.getElementById('h-round').textContent=1;
+  document.getElementById('h-sr').textContent=0;
+  document.getElementById('h-sb').textContent=0;
+  updateBaseUI();
+  updateFleetUI('r');
+  updateFleetUI('b');
+  updateTimerUI();
+  startTimer();
+  feedLog('s','SISTEMA','↺ ¡Nueva guerra iniciada!');
+}
+
+function spawnExplosion(x,y,color,big=false){
+  const count = big?40:18;
+  for(let i=0;i<count;i++){
+    const angle=Math.random()*Math.PI*2;
+    const speed=Math.random()*(big?5:3)+1;
+    state.particles.push({
+      x,y,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      life:1, decay:Math.random()*.03+.02,
+      r:Math.random()*(big?4:2.5)+1,
+      color
+    });
+  }
+}
+
+function spawnWinConfetti(team){
+  const colors = team==='r'?['#FF3860','#FF6B6B','#FFD700']:['#00D4FF','#00FF88','#FFD700'];
+  for(let i=0;i<100;i++){
+    state.particles.push({
+      x:Math.random()*W, y:-10,
+      vx:(Math.random()-.5)*4,
+      vy:Math.random()*3+2,
+      life:1, decay:.008,
+      r:Math.random()*5+3,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      confetti:true,
+      rot:Math.random()*360,
+      rspeed:(Math.random()-.5)*5
+    });
+  }
+}
+
+let floaters=[];
+function spawnPowerupText(x,y,text,color){
+  floaters.push({x,y,text,color,life:1,vy:-1.2});
+}
+
+function drawShipShape(ctx, x, y, team, tier, size, angle){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  const c = team==='r'?'#FF3860':'#00D4FF';
+  const c2= team==='r'?'#FF8FA3':'#7DE8FF';
+  const glow = team==='r'?'rgba(255,56,96,.6)':'rgba(0,212,255,.6)';
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 12 + tier*4;
+  if(tier===1){
+    ctx.beginPath();
+    ctx.moveTo(size,0);
+    ctx.lineTo(-size*.7, -size*.55);
+    ctx.lineTo(-size*.4, 0);
+    ctx.lineTo(-size*.7, size*.55);
+    ctx.closePath();
+    ctx.fillStyle=c; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(size*.1,0,size*.22,0,Math.PI*2);
+    ctx.fillStyle=c2; ctx.fill();
+  } else if(tier===2){
+    ctx.beginPath();
+    ctx.moveTo(size,0);
+    ctx.lineTo(-size*.6,-size*.4);
+    ctx.lineTo(-size*.3,0);
+    ctx.lineTo(-size*.6,size*.4);
+    ctx.closePath();
+    ctx.fillStyle=c; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-size*.1,-size*.3);
+    ctx.lineTo(-size*.8,-size*.8);
+    ctx.lineTo(-size*.6,-size*.3);
+    ctx.closePath();
+    ctx.fillStyle=c2; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-size*.1,size*.3);
+    ctx.lineTo(-size*.8,size*.8);
+    ctx.lineTo(-size*.6,size*.3);
+    ctx.closePath();
+    ctx.fillStyle=c2; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(size*.2,0,size*.2,0,Math.PI*2);
+    ctx.fillStyle='#ffffff'; ctx.globalAlpha=.7; ctx.fill();
+    ctx.globalAlpha=1;
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(size*1.1,0);
+    ctx.lineTo(-size*.5,-size*.5);
+    ctx.lineTo(-size*.2,0);
+    ctx.lineTo(-size*.5,size*.5);
+    ctx.closePath();
+    ctx.fillStyle=c; ctx.fill();
+    for(const sy of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(0,sy*size*.2);
+      ctx.lineTo(-size,sy*size*1.1);
+      ctx.lineTo(-size*.7,sy*size*.2);
+      ctx.closePath();
+      ctx.fillStyle='#BF5FFF'; ctx.fill();
+    }
+    const cg=ctx.createRadialGradient(size*.1,0,1,size*.1,0,size*.35);
+    cg.addColorStop(0,'#ffffff');
+    cg.addColorStop(1,c2);
+    ctx.beginPath();
+    ctx.arc(size*.1,0,size*.3,0,Math.PI*2);
+    ctx.fillStyle=cg; ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBase(ctx, team){
+  const x = team==='r'?50:W-50;
+  const y = H/2;
+  const c = team==='r'?'#FF3860':'#00D4FF';
+  const hp = state.bases[team];
+  const pct = hp/BASE_HP_MAX;
+  ctx.save();
+  ctx.shadowColor=c; ctx.shadowBlur=20+pct*15;
+  ctx.strokeStyle=c; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3 - Math.PI/6;
+    const r=32;
+    if(i===0) ctx.moveTo(x+r*Math.cos(a),y+r*Math.sin(a));
+    else ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
+  }
+  ctx.closePath();
+  ctx.fillStyle=`rgba(${team==='r'?'255,56,96':'0,212,255'},.15)`;
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x,y,38,-Math.PI/2,-Math.PI/2+Math.PI*2*pct);
+  ctx.strokeStyle=c; ctx.lineWidth=4;
+  ctx.lineCap='round'; ctx.stroke();
+  ctx.fillStyle=c;
+  ctx.font='bold 9px Share Tech Mono';
+  ctx.textAlign='center';
+  ctx.fillText(Math.ceil(hp),x,y+3);
+  ctx.font='7px Share Tech Mono';
+  ctx.fillStyle='rgba(255,255,255,.5)';
+  ctx.fillText('BASE',x,y+13);
+  ctx.restore();
+}
+
+let lastTime=0;
+function loop(ts){
+  const dt = ts-lastTime; lastTime=ts;
+  bgX.clearRect(0,0,W,H);
+  bgX.fillStyle='#04040F'; bgX.fillRect(0,0,W,H);
+  drawNebula();
+  drawStars();
+  gX.clearRect(0,0,W,H);
+
+  if(state.active){
+    for(const team of ['r','b']){
+      for(const ship of Object.values(state.ships[team])){
+        if(!ship.alive) continue;
+        ship.animAngle += .003;
+        ship.x += ship.vx; ship.y += ship.vy;
+        const margin = 28;
+        const midX = W/2;
+        const zoneX0 = team==='r' ? margin : midX+10;
+        const zoneX1 = team==='r' ? midX-10 : W-margin;
+        if(ship.x < zoneX0 || ship.x > zoneX1) ship.vx *= -1;
+        if(ship.y < margin || ship.y > H-margin) ship.vy *= -1;
+        ship.x = Math.max(zoneX0, Math.min(zoneX1, ship.x));
+        ship.y = Math.max(margin,  Math.min(H-margin, ship.y));
+        if(ship.powerupTimer>0){
+          ship.powerupTimer-=dt;
+          if(ship.shieldTimer>0) ship.shieldTimer-=dt;
+          if(ship.powerupTimer<=0){ ship.powerup=null; ship.shieldTimer=0; updateFleetUI(team); }
+        }
+      }
+    }
+
+    for(const laser of state.lasers){
+      if(!laser.active) continue;
+      if(laser.targetShip && !laser.targetShip.alive){ laser.active=false; continue; }
+      laser.x+=laser.vx; laser.y+=laser.vy;
+      if(laser.x<0||laser.x>W||laser.y<0||laser.y>H){ laser.active=false; continue; }
+      if(laser.targetShip && laser.targetShip.alive){
+        const ts=laser.targetShip;
+        const dx=ts.x-laser.x, dy=ts.y-laser.y;
+        if(dx*dx+dy*dy < 400){
+          laser.active=false;
+          if(!ts.shieldTimer||ts.shieldTimer<=0){
+            ts.hp-=laser.dmg;
+            spawnExplosion(ts.x,ts.y,laser.color);
+            if(ts.hp<=0){
+              ts.hp=0; ts.alive=false;
+              spawnExplosion(ts.x,ts.y,laser.color,true);
+              feedLog(ts.team==='r'?'r':'b',ts.username,`💥 nave destruida`);
+              updateFleetUI(ts.team);
+            }
+          } else {
+            spawnExplosion(ts.x,ts.y,'#00FF88');
+          }
+          updateFleetUI(ts.team);
+        }
+      }
+      if(laser.targetBase){
+        const enemy = laser.team==='r'?'b':'r';
+        const bx=enemy==='r'?50:W-50, by=H/2;
+        const dx=bx-laser.x, dy=by-laser.y;
+        if(dx*dx+dy*dy<2000){
+          laser.active=false;
+          state.bases[enemy]-=laser.baseDmg;
+          spawnExplosion(bx,by,laser.color);
+          updateBaseUI();
+          if(state.bases[enemy]<=0){
+            state.bases[enemy]=0;
+            endRound(`base_${enemy}`);
+          }
+        }
+      }
+    }
+    state.lasers = state.lasers.filter(l=>l.active);
+  }
+
+  drawBase(gX,'r');
+  drawBase(gX,'b');
+  gX.save();
+  gX.setLineDash([4,8]);
+  gX.strokeStyle='rgba(255,255,255,.06)';
+  gX.lineWidth=1;
+  gX.beginPath(); gX.moveTo(W/2,0); gX.lineTo(W/2,H);
+  gX.stroke(); gX.setLineDash([]);
+  gX.restore();
+
+  for(const team of ['r','b']){
+    for(const ship of Object.values(state.ships[team])){
+      if(!ship.alive) continue;
+      const dir = team==='r' ? 0 : Math.PI;
+      drawShipShape(gX, ship.x, ship.y, team, ship.tier, 9, dir+Math.sin(ship.animAngle)*.08);
+      if(ship.shieldTimer>0){
+        gX.save();
+        gX.beginPath();
+        gX.arc(ship.x,ship.y,15,0,Math.PI*2);
+        gX.strokeStyle='#00FF88'; gX.lineWidth=1.5;
+        gX.globalAlpha=.7+.3*Math.sin(Date.now()/200);
+        gX.shadowColor='#00FF88'; gX.shadowBlur=8;
+        gX.stroke(); gX.restore();
+      }
+      gX.save();
+      gX.font='6px Share Tech Mono';
+      gX.textAlign='center';
+      gX.fillStyle='rgba(255,255,255,.55)';
+      gX.fillText(ship.username.slice(0,10),ship.x,ship.y+17);
+      const bw=24, bh=2;
+      const bx=ship.x-bw/2, by2=ship.y+19;
+      gX.fillStyle='rgba(255,255,255,.1)';
+      gX.fillRect(bx,by2,bw,bh);
+      gX.fillStyle=team==='r'?'#FF3860':'#00D4FF';
+      gX.fillRect(bx,by2,(ship.hp/ship.maxHp)*bw,bh);
+      gX.restore();
+    }
+  }
+
+  for(const laser of state.lasers){
+    gX.save();
+    gX.shadowColor=laser.color; gX.shadowBlur=8;
+    gX.strokeStyle=laser.color; gX.lineWidth=2.5;
+    gX.lineCap='round';
+    gX.beginPath();
+    gX.moveTo(laser.x,laser.y);
+    gX.lineTo(laser.x-laser.vx*6,laser.y-laser.vy*6);
+    gX.stroke();
+    gX.restore();
+  }
+
+  state.particles = state.particles.filter(p=>p.life>0);
+  for(const p of state.particles){
+    p.x+=p.vx; p.y+=p.vy; p.life-=p.decay;
+    if(p.confetti){
+      p.rot+=p.rspeed;
+      gX.save();
+      gX.globalAlpha=p.life;
+      gX.fillStyle=p.color;
+      gX.translate(p.x,p.y);
+      gX.rotate(p.rot*Math.PI/180);
+      gX.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      gX.restore();
+    } else {
+      gX.save();
+      gX.globalAlpha=p.life;
+      gX.shadowColor=p.color; gX.shadowBlur=6;
+      gX.fillStyle=p.color;
+      gX.beginPath();
+      gX.arc(p.x,p.y,p.r*p.life+.5,0,Math.PI*2);
+      gX.fill();
+      gX.restore();
+    }
+  }
+
+  floaters = floaters.filter(f=>f.life>0);
+  for(const f of floaters){
+    f.y+=f.vy; f.life-=.015;
+    gX.save();
+    gX.globalAlpha=f.life;
+    gX.font='bold 11px Orbitron, sans-serif';
+    gX.textAlign='center';
+    gX.fillStyle=f.color;
+    gX.shadowColor=f.color; gX.shadowBlur=12;
+    gX.fillText(f.text,f.x,f.y);
+    gX.restore();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function updateBaseUI(){
+  for(const t of ['r','b']){
+    const hp = Math.max(0,state.bases[t]);
+    const pct=(hp/BASE_HP_MAX)*100;
+    document.getElementById(`base-hp-${t}`).textContent=Math.ceil(hp);
+    document.getElementById(`base-bar-${t}`).style.width=pct+'%';
+  }
+}
+
+function updateFleetUI(team){
+  const list = document.getElementById(team==='r'?'fleet-r':'fleet-b');
+  const ships = Object.values(state.ships[team]);
+  list.innerHTML='';
+  let alive=0,dead=0;
+  for(const s of ships){
+    s.alive?alive++:dead++;
+    const tier=SHIP_TIERS[s.tier];
+    const el=document.createElement('div');
+    el.className=`fleet-item tier${s.tier}${s.alive?'':' dead'}${s.powerup==='armor'&&s.powerupTimer>0?' shield-active':''}`;
+    const hpPct=Math.max(0,(s.hp/s.maxHp)*100);
+    const puBadge=s.powerup?`<span class="powerup-badge">${s.powerup==='armor'?'🛡':''}</span>`:'';
+    el.innerHTML=`
+      <span class="ship-icon">${s.alive?tier.emoji:'💥'}</span>
+      <span class="fleet-name">${s.username}</span>
+      ${puBadge}
+      <div class="fleet-hp-bar"><div class="fleet-hp-fill" style="width:${hpPct}%"></div></div>
+    `;
+    list.appendChild(el);
+  }
+  document.getElementById(team==='r'?'alive-r':'alive-b').textContent=alive;
+  document.getElementById(team==='r'?'dead-r':'dead-b').textContent=dead;
+}
+
+const feedEl=document.getElementById('feed-msgs');
+function feedLog(type, user, msg){
+  if(feedEl.children.length>=14) feedEl.removeChild(feedEl.lastChild);
+  const d=document.createElement('div');
+  d.className=`fmsg ${type}`;
+  const labels={r:'🔴 ROJO',b:'🔵 AZUL',g:'❤️ LIKE',p:'🎁 REGALO',s:'⚙ SYS'};
+  d.innerHTML=`<span class="fbadge ${type}">${labels[type]||type}</span><span class="fname">${user}</span><span style="color:var(--muted)">&nbsp;${msg}</span>`;
+  feedEl.insertBefore(d,feedEl.firstChild);
+}
+
+const FAKE_R=['cosmo_x','nova_tik','pulsar_z','meteor_s','sol_mati',
+  'redstar1','crimson9','rojomax','fierro_r','astro_ro',
+  'galax_r1','orbit_r2','quasar_r','comet_r3','darkred9'];
+const FAKE_B=['star_luna','nebula_99','void_kai','galax_pro','comet_li',
+  'orbit_br','quasar_k','astro_ve','luna_bri','darkstar9',
+  'bluevoid','nebula_b','azul_pro','cosmo_b2','starb_99'];
+let demoIdxR=0, demoIdxB=0;
+
+function sim(type, sub){
+  if(type==='comment'){
+    const isr = sub==='rojo';
+    const user = isr ? FAKE_R[demoIdxR++%FAKE_R.length] : FAKE_B[demoIdxB++%FAKE_B.length];
+    handleComment(user, sub);
+  } else if(type==='like'){
+    const team = sub;
+    const alive = Object.values(state.ships[team]).filter(s=>s.alive);
+    if(alive.length===0){
+      const user = team==='r' ? FAKE_R[demoIdxR++%FAKE_R.length] : FAKE_B[demoIdxB++%FAKE_B.length];
+      handleComment(user, team==='r'?'rojo':'azul');
+      const newAlive = Object.values(state.ships[team]).filter(s=>s.alive);
+      if(newAlive.length>0) handleLike(newAlive[0].username, 1);
+    } else {
+      const ship = alive[Math.floor(Math.random()*alive.length)];
+      handleLike(ship.username, 1);
+    }
+  } else if(type==='gift'){
+    const team = sub;
+    const ships = Object.values(state.ships[team]);
+    if(ships.length===0){
+      const user = team==='r' ? FAKE_R[demoIdxR++%FAKE_R.length] : FAKE_B[demoIdxB++%FAKE_B.length];
+      handleComment(user, team==='r'?'rojo':'azul');
+      handleGift(user, 1);
+    } else {
+      const ship = ships[Math.floor(Math.random()*ships.length)];
+      handleGift(ship.username, 1);
+    }
+  }
+}
+
+// ── CONEXIÓN WEBSOCKET CON TIKTOK SERVER ──────────────────────────────────
+let ws = null;
+let wsRetryTimer = null;
+const WS_URL = 'ws://localhost:8080';
+
+function connectWS() {
+  if (ws && ws.readyState === WebSocket.OPEN) return;
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    clearTimeout(wsRetryTimer);
+    feedLog('s', 'SISTEMA', '🟢 Conectado a TikTok Live');
+    console.log('WebSocket conectado');
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'comment') handleComment(msg.user, msg.text);
+      if (msg.type === 'like')    handleLike(msg.user, msg.count || 1);
+      if (msg.type === 'gift')    handleGift(msg.user, msg.giftCost || 1);
+      if (msg.type === 'status')  feedLog('s', 'SERVER', msg.msg);
+    } catch(err) {
+      console.error('Error al parsear mensaje WS:', err);
+    }
+  };
+
+  ws.onclose = () => {
+    feedLog('s', 'SISTEMA', '🔴 Sin conexión al servidor — reintentando...');
+    wsRetryTimer = setTimeout(connectWS, 5000);
+  };
+
+  ws.onerror = (err) => {
+    console.error('WS error:', err);
+    ws.close();
+  };
+}
+
+connectWS();
+
+resizeCanvases();
+initStars();
+initState();
+startTimer();
+updateTimerUI();
+feedLog('s','SISTEMA','🚀 ¡SPACE BATTLE iniciado! Comenta "rojo" o "azul" para unirte');
+feedLog('s','SISTEMA','❤️ Manda likes para disparar · 🎁 Regala para power-ups');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
